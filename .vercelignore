@@ -1,0 +1,12 @@
+.tools/
+dataset/
+*.zip
+.env*
+results*
+*.log
+coverage/
+
+
+/AGENTS.md
+/PRESENTATION.md
+/WALKTHROUGH.md

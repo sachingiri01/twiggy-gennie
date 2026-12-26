@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+.vercel/
+coverage/
+.tools/
+*.zip
+dataset/
+*.tsbuildinfo
+results*
+*.log
+
+/AGENTS.md
+/PRESENTATION.md
+/WALKTHROUGH.md
