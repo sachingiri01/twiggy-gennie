@@ -2,6 +2,7 @@ import { z } from "zod";
 import { dish, restaurant, city, diet, money, allergens } from "./rules";
 const filters = {
   query: z.string().trim().max(100).optional(),
+  dish_only: z.boolean().optional(),
   cuisine: z.string().max(60).optional(),
   city: city.optional(),
   diet: diet.optional(),

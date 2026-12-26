@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { allowed, profile } from "../src/lib/rules";
 import type { Result } from "../src/lib/tools";
 const base = process.env.NEXT_PUBLIC_APP_URL!;
+const quotaError = "Gemini daily quota reached";
 type Trace = { name: string; status: string; result: Result };
 type Intent = {
   id: number;
@@ -48,6 +49,7 @@ async function evaluate(test: Intent) {
     ).text();
     for (const line of raw.trim().split("\n")) {
       const e = JSON.parse(line);
+      if (e.errorCode === "daily_quota") throw Error(quotaError);
       if (e.status && e.status !== "pending") traces.push(e);
       if (e.delta) content += e.delta;
       if (e.usage) {
@@ -168,7 +170,11 @@ async function main() {
         : "unknown";
     writeFileSync(
       "results.json",
-      JSON.stringify({ summary, cost, results, failures }, null, 2),
+      JSON.stringify(
+        { model: process.env.GEMINI_MODEL, summary, cost, results, failures },
+        null,
+        2,
+      ),
     );
     writeFileSync(
       "results.md",
@@ -204,6 +210,7 @@ async function main() {
         JSON.stringify(failures),
     );
     console.log(t.id, summary.successes);
+    if (failures.at(-1)?.error === quotaError) throw Error(quotaError);
     if (failures.length === 3 && !results.length)
       throw Error("Three infrastructure failures. Check results.json");
     await new Promise((r) => setTimeout(r, 12000));

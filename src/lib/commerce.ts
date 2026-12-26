@@ -113,7 +113,7 @@ async function search(tx: Tx, uid: string, p: Profile, f: Filter) {
       d.price <= Math.min(p.budget, f.max_price ?? Infinity) &&
       r.rating >= (f.min_rating ?? 0) &&
       r.cuisine.toLowerCase().includes(f.cuisine?.toLowerCase() ?? "") &&
-      [r.name, d.name, r.cuisine].some((s) =>
+      (f.dish_only ? [d.name] : [r.name, d.name, r.cuisine]).some((s) =>
         s.toLowerCase().includes(f.query?.toLowerCase() ?? ""),
       ) &&
       d.spice_level >= (f.min_spice ?? 1) &&
@@ -132,9 +132,17 @@ async function search(tx: Tx, uid: string, p: Profile, f: Filter) {
         return r.rating + d.rating / 10;
     }
   }
+  // Rank dish hits before restaurant-only matches so a restaurant named
+  // after a dish cannot crowd the actual dish out of a limited result set.
+  const query = f.query?.toLowerCase();
+  const relevance = (name: string) =>
+    query && name.toLowerCase().includes(query) ? 1 : 0;
   const result: NonNullable<Result["restaurants"]> = [];
   for (const { r, d } of matches
-    .sort((a, b) => score(b) - score(a))
+    .sort(
+      (a, b) =>
+        relevance(b.d.name) - relevance(a.d.name) || score(b) - score(a),
+    )
     .slice(0, f.limit ?? (f.restaurant_id ? 25 : 10))) {
     let group = result.find((g) => g.restaurant_id === r.id);
     if (!group) {
